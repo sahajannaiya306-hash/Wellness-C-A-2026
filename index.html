@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wellness C A 2026 - Entry Check-in</title>
+
+<!-- QR scanner library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --forest:#0F4C36; --forest-deep:#0A3527; --brass:#B8863B; --brass-light:#D9AE6B;
+    --ivory:#FAF5E9; --ink:#20281F; --line:#D8C9A3; --sage:#CBD6C2;
+    --terracotta:#A8452F; --mint:#E1EEDB;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Inter','Segoe UI',sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(15,76,54,0.07), transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(184,134,59,0.10), transparent 42%),
+      var(--ivory);
+    color:var(--ink); min-height:100vh; padding:26px 14px 60px;
+  }
+  h1,h3{font-family:'Fraunces',serif; margin:0;}
+  .wrap{max-width:480px; margin:0 auto;}
+  header.top{text-align:center; margin-bottom:24px;}
+  .seal{
+    width:52px; height:52px; margin:0 auto 12px; border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 50%, var(--ivory) 0 34%, transparent 35%),
+      conic-gradient(from 0deg, var(--brass), var(--brass-light), var(--forest), var(--brass));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 10px rgba(15,76,54,0.25);
+  }
+  .seal::after{
+    content:"WCA"; font-family:'Fraunces',serif; font-weight:600; font-size:11px;
+    color:var(--forest-deep); letter-spacing:.02em;
+  }
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono',monospace; letter-spacing:.14em; font-size:10.5px;
+    color:var(--brass); text-transform:uppercase; font-weight:600;
+  }
+  header.top h1{font-size:25px; font-weight:600; color:var(--forest-deep); margin-top:6px;}
+  header.top .sub{font-size:13px; color:#5c6a58; margin-top:6px;}
+  header.top .rule{
+    width:56px; height:2px; margin:14px auto 0;
+    background:linear-gradient(90deg, transparent, var(--brass), transparent);
+  }
+  .ticket{
+    position:relative; background:#fff; border-radius:16px; padding:28px 22px 24px;
+    box-shadow:0 1px 3px rgba(32,40,31,.06), 0 14px 34px rgba(15,76,54,.10);
+    border:1px solid var(--sage);
+  }
+  .ticket::before,.ticket::after{
+    content:""; position:absolute; width:22px; height:22px; background:var(--ivory);
+    border-radius:50%; top:50%; transform:translateY(-50%);
+    box-shadow:0 0 0 1px var(--sage) inset;
+  }
+  .ticket::before{left:-11px}.ticket::after{right:-11px}
+  .btn{
+    width:100%; padding:14px; border:none; border-radius:10px;
+    background:var(--forest); color:#fff; font-family:inherit; font-size:15px;
+    font-weight:700; cursor:pointer;
+  }
+  .btn:hover{background:var(--forest-deep);}
+  .btn.ghost{background:transparent;color:var(--forest-deep);border:1.5px solid var(--sage);}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:13.5px;line-height:1.5;}
+  .msg.ok{background:var(--mint);color:var(--forest-deep);border:1px solid #bfd8b6;}
+  .msg.err{background:#F7E7E2;color:var(--terracotta);border:1px solid #e6c2b6;}
+  .msg.warn{background:#FBF0DC;color:#8a6410;border:1px solid #efd58f;}
+  video{width:100%;border-radius:14px;background:#000;display:block;min-height:240px;object-fit:cover;}
+  .scan-frame{position:relative;}
+  .scan-frame::after{
+    content:"";position:absolute;inset:14%;border:2px solid var(--brass);
+    border-radius:14px;pointer-events:none;
+  }
+  .detail-card{margin-top:16px;border:1.5px solid var(--sage);border-radius:12px;overflow:hidden;}
+  .detail-row{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:13.5px;border-bottom:1px solid #EFE8D6;}
+  .detail-row:last-child{border-bottom:none;}
+  .detail-row .k{color:#8a9385;font-weight:500;}
+  .detail-row .v{font-weight:600;text-align:right;word-break:break-word;}
+  .status-pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:700;}
+  .status-pill.in{background:var(--mint);color:var(--forest-deep);}
+  .hint{font-size:12px;color:#8a9385;text-align:center;margin-top:16px;line-height:1.5;}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="seal"></div>
+    <div class="eyebrow">Wellness C A 2026</div>
+    <h1>Entry Check-in</h1>
+    <div class="sub">For organizers only</div>
+    <div class="rule"></div>
+  </header>
+
+  <section class="ticket">
+    <button class="btn ghost" id="a-start">Start Camera</button>
+
+    <div id="a-cam" style="display:none;margin-top:14px;">
+      <div class="scan-frame">
+        <video id="a-video" playsinline autoplay muted></video>
+      </div>
+      <canvas id="a-canvas" style="display:none;"></canvas>
+      <div class="hint">Hold the attendee's QR code inside the frame</div>
+    </div>
+
+    <div id="a-msg"></div>
+    <div id="a-result"></div>
+  </section>
+</div>
+
+<script>
+/* Your deployed Google Apps Script Web App URL */
+var APPS_SCRIPT_URL =
+'https://script.google.com/macros/s/AKfycbw6RavNpJ-VQuyAr_XHvKRd42RKoJYs1NSO8pDBUJIf5cm-Yh13xQUlfj6QcoPTXwSh/exec';
+
+var stream = null;
+var scanning = false;
+var video = null;
+var canvas = null;
+var ctx = null;
+var lastScanTime = 0;
+
+document.getElementById('a-start').addEventListener('click', startCamera);
+
+function showMsg(type, text){
+  document.getElementById('a-msg').innerHTML =
+    text ? '<div class="msg ' + type + '">' + text + '</div>' : '';
+}
+
+function startCamera(){
+  showMsg('', '');
+  document.getElementById('a-result').innerHTML = '';
+
+  if(typeof jsQR !== 'function'){
+    showMsg('err',
+      'QR scanner library could not be loaded. Please check your internet connection and refresh the page.');
+    return;
+  }
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showMsg('err', 'This browser does not support camera access.');
+    return;
+  }
+
+  video = document.getElementById('a-video');
+  canvas = document.getElementById('a-canvas');
+  ctx = canvas.getContext('2d', {willReadFrequently:true});
+
+  navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+      facingMode:{ideal:'environment'},
+      width:{ideal:1280},
+      height:{ideal:720}
+    }
+  })
+  .then(function(s){
+    stream = s;
+    video.srcObject = stream;
+
+    document.getElementById('a-cam').style.display = 'block';
+    document.getElementById('a-start').style.display = 'none';
+
+    video.setAttribute('playsinline','true');
+    video.muted = true;
+
+    var p = video.play();
+    if(p && p.catch) p.catch(function(){});
+
+    scanning = true;
+    lastScanTime = 0;
+    requestAnimationFrame(tickScan);
+  })
+  .catch(function(err){
+    showMsg(
+      'err',
+      'Could not start the camera.<br>Error: ' +
+      (err && err.name ? err.name : 'Unknown') +
+      ' — ' +
+      (err && err.message ? err.message : '')
+    );
+  });
+}
+
+function tickScan(timestamp){
+  if(!scanning) return;
+
+  /* Avoid processing thousands of frames per second */
+  if(!timestamp || timestamp - lastScanTime > 80){
+    lastScanTime = timestamp || 0;
+
+    if(video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0){
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+
+      try{
+        var imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
+
+        var code = jsQR(
+          imgData.data,
+          imgData.width,
+          imgData.height,
+          {
+            inversionAttempts:'attemptBoth'
+          }
+        );
+
+        if(code && code.data){
+          scanning = false;
+          stopCamera();
+          handleScan(String(code.data).trim());
+          return;
+        }
+      }catch(e){
+        showMsg('err','QR scanning error: ' + e.message);
+        scanning = false;
+        return;
+      }
+    }
+  }
+
+  requestAnimationFrame(tickScan);
+}
+
+function stopCamera(){
+  scanning = false;
+
+  if(stream){
+    stream.getTracks().forEach(function(track){
+      track.stop();
+    });
+    stream = null;
+  }
+}
+
+var jsonpCounter = 0;
+
+function jsonpRequest(params,onSuccess,onError){
+  var cbName = 'jsonpCb' + (jsonpCounter++);
+  var script = null;
+
+  var timeout = setTimeout(function(){
+    cleanup();
+    onError('Request timed out. Check your internet connection.');
+  },15000);
+
+  function cleanup(){
+    clearTimeout(timeout);
+    try{ delete window[cbName]; }catch(e){ window[cbName]=undefined; }
+    if(script && script.parentNode) script.parentNode.removeChild(script);
+  }
+
+  window[cbName] = function(data){
+    cleanup();
+    onSuccess(data);
+  };
+
+  var query = Object.keys(params).map(function(k){
+    return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+  }).join('&');
+
+  script = document.createElement('script');
+  script.src = APPS_SCRIPT_URL + '?' + query + '&callback=' + cbName;
+
+  script.onerror = function(){
+    cleanup();
+    onError('Could not reach the server. Check the Apps Script Web App URL.');
+  };
+
+  document.body.appendChild(script);
+}
+
+function handleScan(ticket){
+  showMsg('ok','Scanned ticket No. ' + ticket + ' — verifying...');
+
+  jsonpRequest(
+    {action:'checkin',ticket:ticket},
+    function(res){
+      if(!res){
+        showMsg('err','The server returned an empty response.');
+        restartScanSoon();
+        return;
+      }
+
+      if(res.notFound){
+        showMsg('err','No registration found for ticket No. ' + ticket + '.');
+        document.getElementById('a-result').innerHTML = '';
+        restartScanSoon();
+        return;
+      }
+
+      showMsg('','');
+      renderResult(res);
+    },
+    function(errText){
+      showMsg('err',errText);
+      restartScanSoon();
+    }
+  );
+}
+
+function restartScanSoon(){
+  setTimeout(function(){
+    document.getElementById('a-result').innerHTML = '';
+
+    if(document.getElementById('a-cam').style.display !== 'none'){
+      scanning = true;
+      lastScanTime = 0;
+      requestAnimationFrame(tickScan);
+    }
+  },2000);
+}
+
+function renderResult(res){
+  var data = res.data || {};
+
+  var pill = res.alreadyIn
+    ? '<span class="status-pill in">Already checked in</span>'
+    : '<span class="status-pill in">Checked in ✓</span>';
+
+  var rows = [
+    ['Ticket No.',data.ticket],
+    ['Herbalife ID',data.hlid],
+    ['Name',data.name],
+    ['Level',data.level || '—'],
+    ['Mobile',data.mobile],
+    ['Club Code',data.club || '—'],
+    ['Sponsor',data.sponsor || '—']
+  ];
+
+  var html =
+    '<div class="detail-card">' +
+    '<div class="detail-row"><span class="k">Status</span><span class="v">' + pill + '</span></div>';
+
+  rows.forEach(function(r){
+    html +=
+      '<div class="detail-row">' +
+      '<span class="k">' + r[0] + '</span>' +
+      '<span class="v">' + (r[1] == null ? '—' : r[1]) + '</span>' +
+      '</div>';
+  });
+
+  html += '</div>';
+
+  if(res.alreadyIn){
+    html +=
+      '<div class="msg warn" style="margin-top:12px;">' +
+      'This ticket was already checked in at ' +
+      (data.checkedInAt || 'an earlier time') +
+      '.</div>';
+  }
+
+  html +=
+    '<button class="btn ghost" id="a-rescan" style="margin-top:10px;">' +
+    'Scan Next Ticket</button>';
+
+  document.getElementById('a-result').innerHTML = html;
+
+  document.getElementById('a-rescan').addEventListener('click',function(){
+    document.getElementById('a-result').innerHTML = '';
+    showMsg('', '');
+
+    /* Start camera again if it was stopped after the previous scan */
+    if(!stream){
+      document.getElementById('a-start').style.display = 'block';
+      document.getElementById('a-cam').style.display = 'none';
+      startCamera();
+    }else{
+      scanning = true;
+      lastScanTime = 0;
+      requestAnimationFrame(tickScan);
+    }
+  });
+}
+</script>
+</body>
+</html>
